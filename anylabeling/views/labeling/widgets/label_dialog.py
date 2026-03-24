@@ -509,7 +509,7 @@ class GroupIDModifyDialog(QtWidgets.QDialog):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(20)
 
-        title_list = ["Ori Group-ID", "New Group-ID", "Delete Group by ID", "Update Attribute"]
+        title_list = ["Ori Group-ID", "New Group-ID", "Delete Group by ID", "Update Attribute", "Set label", "Update label"]
         self.table_widget = QTableWidget(self)
         self.table_widget.setColumnCount(len(title_list))
         self.table_widget.setHorizontalHeaderLabels(title_list)
@@ -687,10 +687,33 @@ class GroupIDModifyDialog(QtWidgets.QDialog):
             update_attr_layout.setAlignment(Qt.AlignCenter)
             update_attr_layout.addWidget(update_attr_gid_checkbox)
 
+            # Set Label
+            labels = [self.parent.label_dialog.label_list.item(i).text() for i in range(self.parent.label_dialog.label_list.count())]
+
+            update_label_box = QtWidgets.QComboBox()
+            for label in labels:
+                update_label_box.addItem(label)
+            update_label_box.setFixedHeight(28)
+            update_label_container = QtWidgets.QWidget()
+            update_label_layout = QtWidgets.QHBoxLayout(update_label_container)
+            update_label_layout.setContentsMargins(4, 4, 4, 4)
+            update_label_layout.setAlignment(Qt.AlignCenter)
+            update_label_layout.addWidget(update_label_box)
+
+            # Update Label
+            update_label_2_gid_checkbox = QCheckBox()
+            update_label_2_container = QtWidgets.QWidget()
+            update_label_2_layout = QtWidgets.QHBoxLayout(update_label_2_container)
+            update_label_2_layout.setContentsMargins(4, 4, 4, 4)
+            update_label_2_layout.setAlignment(Qt.AlignCenter)
+            update_label_2_layout.addWidget(update_label_2_gid_checkbox)
+
             self.table_widget.setItem(i, 0, old_gid_item)
             self.table_widget.setCellWidget(i, 1, container)
             self.table_widget.setCellWidget(i, 2, delete_container)
             self.table_widget.setCellWidget(i, 3, update_attr_container)
+            self.table_widget.setCellWidget(i, 4, update_label_container)
+            self.table_widget.setCellWidget(i, 5, update_label_2_container)
 
             # Set row height
             self.table_widget.setRowHeight(i, 50)
@@ -765,6 +788,7 @@ class GroupIDModifyDialog(QtWidgets.QDialog):
         updated_gid_info = {}
         deleted_gid_info = []
         updated_attr_gid = []
+        update_label_gid = {}
 
         # Iterate over each row to get the old and new group IDs
         for i in range(total_num):
@@ -787,6 +811,15 @@ class GroupIDModifyDialog(QtWidgets.QDialog):
             if update_attr_checkbox.isChecked():
                 updated_attr_gid.append(int(old_gid))
 
+            update_label_2_container = self.table_widget.cellWidget(i, 5)
+            update_label_2_checkbox = update_label_2_container.layout().itemAt(0).widget()
+
+            update_label_box = self.table_widget.cellWidget(i, 4)
+            new_label = update_label_box.layout().itemAt(0).widget().currentText()
+
+            if update_label_2_checkbox.isChecked():
+                update_label_gid[int(old_gid)] = {"new_label": new_label}
+
             # Only add to updated_gid_info
             # if the new group ID is not empty and different
             if new_gid and old_gid != new_gid:
@@ -797,7 +830,7 @@ class GroupIDModifyDialog(QtWidgets.QDialog):
 
         # Try to modify group IDs
         if self.modify_group_id(
-            updated_gid_info, deleted_gid_info, updated_attr_gid, start_index, end_index
+            updated_gid_info, deleted_gid_info, updated_attr_gid, update_label_gid, start_index, end_index
         ):
 
             # Update original gid info
@@ -823,6 +856,7 @@ class GroupIDModifyDialog(QtWidgets.QDialog):
         updated_gid_info,
         deleted_gid_info: list,
         updated_attr_gid: list,
+        update_label_gid: dict,
         start_index: int = -1,
         end_index: int = -1,
     ):
@@ -866,6 +900,9 @@ class GroupIDModifyDialog(QtWidgets.QDialog):
 
                             if shape["group_id"] in attributes_by_id:
                                 shape["attributes"] = attributes_by_id[shape["group_id"]]
+
+                        if group_id in update_label_gid:
+                            shape["label"] = update_label_gid[group_id]["new_label"]
 
                         if group_id in deleted_gid_info:
                             src_shapes.remove(shape)
